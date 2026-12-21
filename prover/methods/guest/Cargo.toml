@@ -1,0 +1,14 @@
+[package]
+name = "valuation"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+# Detach the guest from the prover workspace: it builds with the RISC Zero
+# toolchain for the zkVM target, not the host toolchain.
+[workspace]
+
+[dependencies]
+# Keep this version in sync with prover/Cargo.toml [workspace.dependencies].
+risc0-zkvm = { version = "3.2.0", default-features = false, features = ["std"] }
+sha2 = "0.10"

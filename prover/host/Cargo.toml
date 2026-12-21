@@ -1,0 +1,22 @@
+[package]
+name = "verity-prover"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[[bin]]
+name = "verity-prover"
+path = "src/main.rs"
+
+[dependencies]
+verity-prover-core = { workspace = true }
+verity-prover-methods = { workspace = true }
+risc0-zkvm = { workspace = true, features = ["client"] }
+clap = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+hex = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+tempfile = "3"
