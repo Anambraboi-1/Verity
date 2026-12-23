@@ -8,6 +8,10 @@ use std::process::ExitCode;
 use anyhow::{Context, Result};
 use clap::{error::ErrorKind, Parser, Subcommand};
 use risc0_zkvm::{default_executor, sha::Digest, ExecutorEnv};
+use verity_prover_core::canonical::{canonical_output_json, output_hash};
+use verity_prover_core::journal::decode_journal;
+use verity_prover_core::sha256;
+use verity_prover_core::valuation::{parse_input, value};
 use verity_prover_methods::{VALUATION_ELF, VALUATION_ID};
 
 const EXIT_USAGE: u8 = 64;
@@ -71,10 +75,23 @@ fn execute(path: &PathBuf) -> Result<String> {
         std::fs::read(path).with_context(|| format!("cannot read input {}", path.display()))?;
     let env = ExecutorEnv::builder().write_slice(&input).build()?;
     let session = default_executor().execute(env, VALUATION_ELF)?;
+    let journal = session.journal.bytes.clone();
+    let decoded = decode_journal(&journal)?;
+
+    // The journal carries only hashes, so the readable output is recomputed here
+    // with the same core code. Never print it next to a journal it does not match.
+    let output = value(&parse_input(&input)?);
+    anyhow::ensure!(
+        decoded.input_hash == sha256(&input) && decoded.output_hash == output_hash(&output),
+        "the guest's journal does not match the native valuation"
+    );
     Ok(serde_json::json!({
         "image_id": image_id(),
-        "journal": hex::encode(&session.journal.bytes),
+        "journal": hex::encode(&journal),
         "cycles": session.cycles(),
+        "input_hash": hex::encode(decoded.input_hash),
+        "output_hash": hex::encode(decoded.output_hash),
+        "output": canonical_output_json(&output),
     })
     .to_string())
 }

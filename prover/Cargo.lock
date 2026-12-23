@@ -2653,12 +2653,20 @@ dependencies = [
  "risc0-zkvm",
  "serde_json",
  "sha2",
+ "tempfile",
+ "verity-prover-core",
  "verity-prover-methods",
 ]
 
 [[package]]
 name = "verity-prover-core"
 version = "0.1.0"
+dependencies = [
+ "hex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
 
 [[package]]
 name = "verity-prover-methods"

@@ -38,7 +38,11 @@ fn image_id_is_deterministic() {
 #[test]
 fn image_id_matches_the_one_execute_reports() {
     let input = std::env::temp_dir().join(format!("verity-image-id-{}.json", std::process::id()));
-    std::fs::write(&input, b"{}").unwrap();
+    std::fs::copy(
+        concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/calm_market.json"),
+        &input,
+    )
+    .unwrap();
     let out = prover(&["execute", "--input", input.to_str().unwrap()]);
     std::fs::remove_file(&input).unwrap();
     assert!(
