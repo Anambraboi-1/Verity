@@ -14,6 +14,7 @@
 #![allow(clippy::too_many_arguments)]
 
 mod events;
+pub mod journal;
 mod storage;
 
 /// The one ZkVerifierRegistry call v2 makes (#499): which contract verifies a
