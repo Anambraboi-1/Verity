@@ -117,6 +117,34 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  examples/x402-verified-api:
+    dependencies:
+      '@stellar/stellar-sdk':
+        specifier: ^17.5.0
+        version: 17.5.0
+      '@verity/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
+      '@x402/core':
+        specifier: 2.35.0
+        version: 2.35.0
+      '@x402/fetch':
+        specifier: 2.35.0
+        version: 2.35.0
+      '@x402/stellar':
+        specifier: 2.35.0
+        version: 2.35.0
+    devDependencies:
+      '@types/node':
+        specifier: ^25.9.12
+        version: 25.9.13
+      tsx:
+        specifier: ^4.23.16
+        version: 4.23.16
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
   frontend:
     dependencies:
       '@phosphor-icons/react':
@@ -1261,6 +1289,16 @@ packages:
     resolution: {integrity: sha512-DpLMlAqlrk4zBVK3DiDjwKD0oq7pZNy+8BiIBRuByqb6dm5jsdoLMhIiyh/xR7+WejaW/1Ui+XgbgMNa4+zWJg==}
     cpu: [x64]
     os: [win32]
+
+  '@x402/core@2.35.0':
+    resolution: {integrity: sha512-fvA+vvC+1d5cFoWyq8L0ZFe7iO/jjsqC39u7oLRN2MXDVggoCzi1kOaKaMvjFMXUcxfctnqJb3LgwD4nblttCw==}
+
+  '@x402/fetch@2.35.0':
+    resolution: {integrity: sha512-VUWLdyNaSL6ZUIV3hrcoG70tb+V56EfGAeFkqPCkneqkd+trzL+hFPkKfxKP9gJrZrMX4zGCm2aQ53to9rUg+Q==}
+
+  '@x402/stellar@2.35.0':
+    resolution: {integrity: sha512-q8S/wSXKZWIFSuXlFwlbufN4fs97bUFAi3ndosPBe6kc70s6yMyZFnJgCVoHeqiPDAOffccdkIgJB8TzeqKksA==}
+    engines: {node: '>=22.12.0'}
 
   abstract-logging@2.0.1:
     resolution: {integrity: sha512-2BjRTZxTPvheOvGbBslFSYOUkr+SjPtOnrLP33f+VIWLzezQpZcqVg7ja3L4dBXmzzgwT+a029jRx5PCi3JuiA==}
@@ -3784,6 +3822,22 @@ snapshots:
 
   '@unrs/resolver-binding-win32-x64-msvc@1.13.0':
     optional: true
+
+  '@x402/core@2.35.0':
+    dependencies:
+      zod: 4.6.7
+
+  '@x402/fetch@2.35.0':
+    dependencies:
+      '@x402/core': 2.35.0
+
+  '@x402/stellar@2.35.0':
+    dependencies:
+      '@stellar/stellar-sdk': 17.5.0
+      '@x402/core': 2.35.0
+    transitivePeerDependencies:
+      - debug
+      - supports-color
 
   abstract-logging@2.0.1: {}
 

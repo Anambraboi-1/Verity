@@ -570,6 +570,12 @@ verdict credits `zk_proof` but no record says the proof was verified on-chain:
 SUBMISSION_ID=<uuid> pnpm --filter @verity/sdk exec tsx examples/proof.ts
 ```
 
+## Integrations
+
+- [Verify-then-pay for x402 APIs](examples/x402-verified-api/): sell an answer
+  over x402, bond it on Verity, and let the buyer check the verdict. It does not
+  hold the buyer's money.
+
 ## API
 
 SEP-10 JWT auth (`GET /auth?account=G…`, sign, `POST /auth`). Every
