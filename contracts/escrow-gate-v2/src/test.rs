@@ -170,7 +170,8 @@ fn early_consensus_match_supermajority_allows_finalize_before_window() {
     let rex3 = Address::generate(&e);
     for r in [&rex1, &rex2, &rex3] {
         register_rex(&w, r);
-        w.client.attest_replay(r, &id, &BytesN::from_array(&e, &[3u8; 32]), &true);
+        w.client
+            .attest_replay(r, &id, &BytesN::from_array(&e, &[3u8; 32]), &true);
     }
 
     // Window is 24h (escrow_value 1000 XLM >= 100,000 XLM ceiling? no —
@@ -195,7 +196,8 @@ fn mismatch_supermajority_slashes_agent_bond_without_a_challenge() {
     let rex3 = Address::generate(&e);
     for r in [&rex1, &rex2, &rex3] {
         register_rex(&w, r);
-        w.client.attest_replay(r, &id, &BytesN::from_array(&e, &[9u8; 32]), &false);
+        w.client
+            .attest_replay(r, &id, &BytesN::from_array(&e, &[9u8; 32]), &false);
     }
 
     let verdict = w.client.finalize(&id);
@@ -215,7 +217,8 @@ fn window_elapsed_with_no_consensus_and_no_challenge_defaults_verified() {
     // One lone match vote: quorum of 3 never reached, so no early consensus.
     let rex1 = Address::generate(&e);
     register_rex(&w, &rex1);
-    w.client.attest_replay(&rex1, &id, &BytesN::from_array(&e, &[3u8; 32]), &true);
+    w.client
+        .attest_replay(&rex1, &id, &BytesN::from_array(&e, &[3u8; 32]), &true);
 
     e.ledger().set_timestamp(e.ledger().timestamp() + 3601); // past the 1h window
     let verdict = w.client.finalize(&id);
@@ -260,18 +263,21 @@ fn resolve_challenge_rejects_the_zk_proof_method() {
     for _ in 0..3 {
         let r = Address::generate(&e);
         register_rex(&w, &r);
-        w.client.attest_replay(&r, &id, &BytesN::from_array(&e, &[9u8; 32]), &false);
+        w.client
+            .attest_replay(&r, &id, &BytesN::from_array(&e, &[9u8; 32]), &false);
     }
 
     // resolve_challenge carries no proof, so there is nothing a ZK path could
     // check. It must refuse rather than take anyone's word for one — and
     // leave the challenge exactly as it was.
     assert_eq!(
-        w.client.try_resolve_challenge(&id, &ResolutionMethod::ZkProof),
+        w.client
+            .try_resolve_challenge(&id, &ResolutionMethod::ZkProof),
         Err(Ok(Error::InvalidResolutionMethod))
     );
     assert_eq!(
-        w.client.try_resolve_challenge(&id, &ResolutionMethod::WindowElapsed),
+        w.client
+            .try_resolve_challenge(&id, &ResolutionMethod::WindowElapsed),
         Err(Ok(Error::InvalidResolutionMethod))
     );
     let chal = w.client.get_challenge(&id).unwrap();
@@ -280,7 +286,8 @@ fn resolve_challenge_rejects_the_zk_proof_method() {
 
     // The real path still works afterwards.
     assert_eq!(
-        w.client.resolve_challenge(&id, &ResolutionMethod::ReexecutionConsensus),
+        w.client
+            .resolve_challenge(&id, &ResolutionMethod::ReexecutionConsensus),
         Verdict::Slashed
     );
 }
@@ -301,10 +308,13 @@ fn challenge_upheld_slashes_agent_bond_and_pays_challenger() {
     let rex3 = Address::generate(&e);
     for r in [&rex1, &rex2, &rex3] {
         register_rex(&w, r);
-        w.client.attest_replay(r, &id, &BytesN::from_array(&e, &[9u8; 32]), &false);
+        w.client
+            .attest_replay(r, &id, &BytesN::from_array(&e, &[9u8; 32]), &false);
     }
 
-    let verdict = w.client.resolve_challenge(&id, &ResolutionMethod::ReexecutionConsensus);
+    let verdict = w
+        .client
+        .resolve_challenge(&id, &ResolutionMethod::ReexecutionConsensus);
     assert_eq!(verdict, Verdict::Slashed);
 
     // The prevailing challenger gets their own 50 XLM bond back plus 20% of
@@ -332,10 +342,13 @@ fn challenge_rejected_verifies_agent() {
     let rex3 = Address::generate(&e);
     for r in [&rex1, &rex2, &rex3] {
         register_rex(&w, r);
-        w.client.attest_replay(r, &id, &BytesN::from_array(&e, &[3u8; 32]), &true);
+        w.client
+            .attest_replay(r, &id, &BytesN::from_array(&e, &[3u8; 32]), &true);
     }
 
-    let verdict = w.client.resolve_challenge(&id, &ResolutionMethod::ReexecutionConsensus);
+    let verdict = w
+        .client
+        .resolve_challenge(&id, &ResolutionMethod::ReexecutionConsensus);
     assert_eq!(verdict, Verdict::Verified);
     // The agent gets their bond back plus the losing challenger's forfeited
     // 50 XLM bond; the challenger is out exactly that bond.
@@ -358,7 +371,8 @@ fn unresolvable_challenge_expires_and_returns_both_bonds() {
     // One lone vote: below quorum, so no consensus can ever form.
     let rex = Address::generate(&e);
     register_rex(&w, &rex);
-    w.client.attest_replay(&rex, &id, &BytesN::from_array(&e, &[3u8; 32]), &true);
+    w.client
+        .attest_replay(&rex, &id, &BytesN::from_array(&e, &[3u8; 32]), &true);
 
     // Still inside the post-challenge window: nothing may move yet.
     e.ledger().with_mut(|l| l.timestamp += 3599);
@@ -663,7 +677,13 @@ mod program_commitment {
         let w = setup(&e);
         let agent = funded_agent(&w);
 
-        let id = submit_with(&w, &agent, TaskType::Deterministic, Some(registered(&w, 0xab))).unwrap();
+        let id = submit_with(
+            &w,
+            &agent,
+            TaskType::Deterministic,
+            Some(registered(&w, 0xab)),
+        )
+        .unwrap();
 
         assert_eq!(w.client.get_image_id(&id), Some(image(&w, 0xab)));
     }
@@ -674,7 +694,13 @@ mod program_commitment {
         let w = setup(&e);
         let agent = funded_agent(&w);
 
-        let id = submit_with(&w, &agent, TaskType::Deterministic, Some(registered(&w, 0xab))).unwrap();
+        let id = submit_with(
+            &w,
+            &agent,
+            TaskType::Deterministic,
+            Some(registered(&w, 0xab)),
+        )
+        .unwrap();
 
         let events = last_events(&w);
         let created = SubmissionCreated {
@@ -761,7 +787,13 @@ mod program_commitment {
         let agent = funded_agent(&w);
         fund(&w, &agent, ESCROW);
 
-        let with = submit_with(&w, &agent, TaskType::Deterministic, Some(registered(&w, 0xab))).unwrap();
+        let with = submit_with(
+            &w,
+            &agent,
+            TaskType::Deterministic,
+            Some(registered(&w, 0xab)),
+        )
+        .unwrap();
         let without = submit_with(&w, &agent, TaskType::Deterministic, None).unwrap();
 
         let mut a = w.client.get_submission(&with).unwrap();
@@ -782,10 +814,20 @@ mod program_commitment {
         let agent = funded_agent(&w);
         fund(&w, &agent, ESCROW);
 
-        let first =
-            submit_with(&w, &agent, TaskType::Deterministic, Some(registered(&w, 0x01))).unwrap();
-        let second =
-            submit_with(&w, &agent, TaskType::Deterministic, Some(registered(&w, 0x02))).unwrap();
+        let first = submit_with(
+            &w,
+            &agent,
+            TaskType::Deterministic,
+            Some(registered(&w, 0x01)),
+        )
+        .unwrap();
+        let second = submit_with(
+            &w,
+            &agent,
+            TaskType::Deterministic,
+            Some(registered(&w, 0x02)),
+        )
+        .unwrap();
 
         assert_eq!(w.client.get_image_id(&first), Some(image(&w, 0x01)));
         assert_eq!(w.client.get_image_id(&second), Some(image(&w, 0x02)));
@@ -980,7 +1022,10 @@ mod journal {
         // Computed outside the contract (node:crypto) over the same 68 bytes.
         assert_eq!(
             digest(&e, &bytes),
-            hex32(&e, "22892f9a092fc1bf62fdfc5b81b1c7a2c207e5d9d636216b3ac5ec49f2481cb4")
+            hex32(
+                &e,
+                "22892f9a092fc1bf62fdfc5b81b1c7a2c207e5d9d636216b3ac5ec49f2481cb4"
+            )
         );
     }
 
@@ -994,7 +1039,10 @@ mod journal {
         assert_eq!(journal.input_hash, BytesN::from_array(&e, &[0x11; 32]));
         assert_eq!(
             digest(&e, &bytes),
-            hex32(&e, "0cf1c69cb7184fde6ddafe45c8fd63cd884c3caa8c2018b1b3198e018567e7b9")
+            hex32(
+                &e,
+                "0cf1c69cb7184fde6ddafe45c8fd63cd884c3caa8c2018b1b3198e018567e7b9"
+            )
         );
     }
 
@@ -1058,5 +1106,53 @@ mod journal {
             Err(Error::JournalMalformed)
         );
         assert_eq!(JOURNAL_LEN, 68);
+    }
+}
+
+// ── The verifier call (#498) ────────────────────────────────────────────────
+
+mod verifier_call {
+    use super::mock_verifier::{valid_seal, MockRiscZeroVerifier};
+    use crate::verifier::verify_receipt;
+    use soroban_sdk::{testutils::Address as _, Address, BytesN, Env};
+    use verity_common::Error;
+
+    #[test]
+    fn only_a_valid_seal_for_this_program_and_journal_is_accepted() {
+        let e = Env::default();
+        let verifier = e.register(MockRiscZeroVerifier, ());
+        let gate = e.register(MockRiscZeroVerifier, ());
+        let image = BytesN::from_array(&e, &[1u8; 32]);
+        let digest = BytesN::from_array(&e, &[2u8; 32]);
+        let other = BytesN::from_array(&e, &[3u8; 32]);
+        let seal = valid_seal(&e, &image, &digest);
+        let wrong_seal = valid_seal(&e, &other, &digest);
+
+        e.as_contract(&gate, || {
+            let check = |s, i, d| verify_receipt(&e, &verifier, s, i, d);
+            assert_eq!(check(&seal, &image, &digest), Ok(()));
+            assert_eq!(
+                check(&wrong_seal, &image, &digest),
+                Err(Error::ProofRejected)
+            );
+            assert_eq!(check(&seal, &other, &digest), Err(Error::ProofRejected));
+            assert_eq!(check(&seal, &image, &other), Err(Error::ProofRejected));
+        });
+    }
+
+    #[test]
+    fn an_address_with_no_contract_is_a_rejection_not_a_trap() {
+        let e = Env::default();
+        let gate = e.register(MockRiscZeroVerifier, ());
+        let nobody = Address::generate(&e);
+        let word = BytesN::from_array(&e, &[1u8; 32]);
+        let seal = valid_seal(&e, &word, &word);
+
+        e.as_contract(&gate, || {
+            assert_eq!(
+                verify_receipt(&e, &nobody, &seal, &word, &word),
+                Err(Error::ProofRejected)
+            );
+        });
     }
 }

@@ -16,6 +16,7 @@
 mod events;
 pub mod journal;
 mod storage;
+mod verifier;
 
 /// The one ZkVerifierRegistry call v2 makes (#499): which contract verifies a
 /// proof system. Made at `submit`, and only for a provable submission.
@@ -275,7 +276,10 @@ fn settle(e: &Env, sub: &SubmissionRecord) -> Result<(i128, i128, i128), Error> 
                     .ok_or(Error::Overflow)?
                     .checked_sub(reward)
                     .ok_or(Error::Overflow)?;
-                to_challenger = chal.bond.checked_add(challenger_share).ok_or(Error::Overflow)?;
+                to_challenger = chal
+                    .bond
+                    .checked_add(challenger_share)
+                    .ok_or(Error::Overflow)?;
                 to_treasury = remainder;
                 pay(&chal.challenger, to_challenger);
                 pay(&treasury, remainder);
@@ -330,7 +334,10 @@ fn apply_slash(
         return Ok(0);
     }
     let cfg = storage::get_config(e).ok_or(Error::NotInitialized)?;
-    info.stake_amount = info.stake_amount.checked_sub(amount).ok_or(Error::Overflow)?;
+    info.stake_amount = info
+        .stake_amount
+        .checked_sub(amount)
+        .ok_or(Error::Overflow)?;
     info.active = info.stake_amount >= cfg.min_stake_floor;
     storage::mark_slashed(e, sub.id, reexecutor);
 
@@ -446,12 +453,17 @@ impl EscrowGateV2 {
         if admin != stored_admin {
             return Err(Error::NotAdmin);
         }
-        let mut info = storage::get_reexecutor(&e, &reexecutor).ok_or(Error::ReexecutorNotActive)?;
+        let mut info =
+            storage::get_reexecutor(&e, &reexecutor).ok_or(Error::ReexecutorNotActive)?;
         info.approved = approved;
         storage::set_reexecutor(&e, &reexecutor, &info);
         storage::bump_instance(&e);
 
-        ReexecutorApprovalChanged { reexecutor, approved }.publish(&e);
+        ReexecutorApprovalChanged {
+            reexecutor,
+            approved,
+        }
+        .publish(&e);
         Ok(())
     }
 
@@ -702,7 +714,11 @@ impl EscrowGateV2 {
     }
 
     /// Also serves as a stake top-up for an already-registered reexecutor.
-    pub fn register_reexecutor(e: Env, reexecutor: Address, stake_amount: i128) -> Result<(), Error> {
+    pub fn register_reexecutor(
+        e: Env,
+        reexecutor: Address,
+        stake_amount: i128,
+    ) -> Result<(), Error> {
         reexecutor.require_auth();
         if stake_amount <= 0 {
             return Err(Error::InvalidAmount);
@@ -712,10 +728,17 @@ impl EscrowGateV2 {
 
         let existing = storage::get_reexecutor(&e, &reexecutor);
         let (prior_stake, joined_at, open_attestations, approved) = match &existing {
-            Some(info) => (info.stake_amount, info.joined_at, info.open_attestations, info.approved),
+            Some(info) => (
+                info.stake_amount,
+                info.joined_at,
+                info.open_attestations,
+                info.approved,
+            ),
             None => (0, e.ledger().timestamp(), 0, false),
         };
-        let new_stake = prior_stake.checked_add(stake_amount).ok_or(Error::Overflow)?;
+        let new_stake = prior_stake
+            .checked_add(stake_amount)
+            .ok_or(Error::Overflow)?;
 
         let contract_address = e.current_contract_address();
         let token = soroban_sdk::token::TokenClient::new(&e, &bond_asset);
@@ -753,9 +776,13 @@ impl EscrowGateV2 {
         }
         let cfg = storage::get_config(&e).ok_or(Error::NotInitialized)?;
         let bond_asset = storage::get_bond_asset(&e).ok_or(Error::NotInitialized)?;
-        let mut info = storage::get_reexecutor(&e, &reexecutor).ok_or(Error::ReexecutorNotActive)?;
+        let mut info =
+            storage::get_reexecutor(&e, &reexecutor).ok_or(Error::ReexecutorNotActive)?;
 
-        let new_stake = info.stake_amount.checked_sub(amount).ok_or(Error::Overflow)?;
+        let new_stake = info
+            .stake_amount
+            .checked_sub(amount)
+            .ok_or(Error::Overflow)?;
         if new_stake < 0 {
             return Err(Error::InvalidAmount);
         }
@@ -772,7 +799,12 @@ impl EscrowGateV2 {
         let token = soroban_sdk::token::TokenClient::new(&e, &bond_asset);
         token.transfer(&contract_address, reexecutor.clone(), &amount);
 
-        ReexecutorStakeWithdrawn { reexecutor, new_stake, active: info.active }.publish(&e);
+        ReexecutorStakeWithdrawn {
+            reexecutor,
+            new_stake,
+            active: info.active,
+        }
+        .publish(&e);
         Ok(())
     }
 
@@ -796,7 +828,8 @@ impl EscrowGateV2 {
         matched: bool,
     ) -> Result<(), Error> {
         reexecutor.require_auth();
-        let mut info = storage::get_reexecutor(&e, &reexecutor).ok_or(Error::ReexecutorNotActive)?;
+        let mut info =
+            storage::get_reexecutor(&e, &reexecutor).ok_or(Error::ReexecutorNotActive)?;
         let cfg = storage::get_config(&e).ok_or(Error::NotInitialized)?;
         if !info.active || info.stake_amount < cfg.min_stake_floor {
             return Err(Error::ReexecutorNotActive);
@@ -807,7 +840,8 @@ impl EscrowGateV2 {
         if storage::get_attestation(&e, submission_id, &reexecutor).is_some() {
             return Err(Error::AlreadyAttested);
         }
-        let mut sub = storage::get_submission(&e, submission_id).ok_or(Error::SubmissionNotFound)?;
+        let mut sub =
+            storage::get_submission(&e, submission_id).ok_or(Error::SubmissionNotFound)?;
         if sub.finalized {
             return Err(Error::ChallengeWindowClosed);
         }
@@ -976,7 +1010,12 @@ impl EscrowGateV2 {
         };
         storage::set_challenge(&e, submission_id, &chal);
 
-        ChallengeOpened { submission_id, challenger, bond }.publish(&e);
+        ChallengeOpened {
+            submission_id,
+            challenger,
+            bond,
+        }
+        .publish(&e);
         Ok(())
     }
 
@@ -1003,13 +1042,11 @@ impl EscrowGateV2 {
         }
 
         let resolution = match method {
-            ResolutionMethod::ReexecutionConsensus => {
-                match consensus_outcome(&sub)? {
-                    Some(Verdict::Verified) => Resolution::Rejected,
-                    Some(Verdict::Slashed) => Resolution::Upheld,
-                    _ => return Err(Error::InsufficientConsensus),
-                }
-            }
+            ResolutionMethod::ReexecutionConsensus => match consensus_outcome(&sub)? {
+                Some(Verdict::Verified) => Resolution::Rejected,
+                Some(Verdict::Slashed) => Resolution::Upheld,
+                _ => return Err(Error::InsufficientConsensus),
+            },
             _ => return Err(Error::InvalidResolutionMethod),
         };
 
@@ -1017,7 +1054,12 @@ impl EscrowGateV2 {
         chal.resolution_method = method;
         storage::set_challenge(&e, submission_id, &chal);
 
-        ChallengeResolved { submission_id, resolution, method }.publish(&e);
+        ChallengeResolved {
+            submission_id,
+            resolution,
+            method,
+        }
+        .publish(&e);
 
         Self::finalize(e, submission_id)
     }
@@ -1042,7 +1084,8 @@ impl EscrowGateV2 {
     /// than freezing the agent's and challenger's funds forever. While a
     /// consensus does exist, the only way out is resolve_challenge().
     pub fn finalize(e: Env, submission_id: u64) -> Result<Verdict, Error> {
-        let mut sub = storage::get_submission(&e, submission_id).ok_or(Error::SubmissionNotFound)?;
+        let mut sub =
+            storage::get_submission(&e, submission_id).ok_or(Error::SubmissionNotFound)?;
         if sub.finalized {
             return Ok(sub.verdict);
         }
@@ -1091,8 +1134,18 @@ impl EscrowGateV2 {
         let (to_agent, to_challenger, to_treasury) = settle(&e, &sub)?;
         storage::set_submission(&e, submission_id, &sub);
         storage::bump_instance(&e);
-        Finalized { submission_id, verdict: sub.verdict }.publish(&e);
-        BondSettled { submission_id, to_agent, to_challenger, to_treasury }.publish(&e);
+        Finalized {
+            submission_id,
+            verdict: sub.verdict,
+        }
+        .publish(&e);
+        BondSettled {
+            submission_id,
+            to_agent,
+            to_challenger,
+            to_treasury,
+        }
+        .publish(&e);
         Ok(sub.verdict)
     }
 
