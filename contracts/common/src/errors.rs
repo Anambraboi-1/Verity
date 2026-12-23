@@ -143,4 +143,6 @@ pub enum Error {
     JournalInputMismatch = 75,
     /// The admin registers an `image_id` twice.
     ImageAlreadyRegistered = 76,
+    // Marketplace escrow errors.
+    EscrowNotFound = 60,
 }

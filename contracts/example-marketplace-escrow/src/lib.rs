@@ -208,7 +208,7 @@ impl ExampleMarketplaceEscrow {
             .storage()
             .persistent()
             .get(&DataKey::Escrow(escrow_id))
-            .ok_or(Error::SubmissionNotFound)?;
+            .ok_or(Error::EscrowNotFound)?;
         if rec.released {
             return Ok(());
         }
@@ -304,7 +304,7 @@ impl ExampleMarketplaceEscrow {
             .storage()
             .persistent()
             .get(&DataKey::Escrow(escrow_id))
-            .ok_or(Error::SubmissionNotFound)?;
+            .ok_or(Error::EscrowNotFound)?;
         rec.poster.require_auth();
         if rec.released {
             return Err(Error::AlreadyReleased);
