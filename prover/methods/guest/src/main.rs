@@ -1,16 +1,19 @@
 use std::io::Read;
 
 use risc0_zkvm::guest::env;
-use sha2::{Digest, Sha256};
+use verity_prover_core::valuation::evaluate;
 
-/// Guest: read all input bytes from stdin, hash them with sha256 and commit the
-/// 32-byte digest to the journal. No serde framing (per the scaffold issue).
+/// Guest: hash the raw input artifact, value it and commit the 68-byte journal.
+/// All logic lives in `prover/core`, where it is unit-tested outside the zkVM.
+///
+/// An input that yields no output is committed as such, never a panic: without a
+/// proof, a challenger could not disprove a claim made on a malformed input.
 fn main() {
     let mut input = Vec::new();
     env::stdin()
         .read_to_end(&mut input)
         .expect("failed to read guest input");
 
-    let digest = Sha256::digest(&input);
-    env::commit_slice(digest.as_slice());
+    let (journal, _) = evaluate(&input);
+    env::commit_slice(&journal);
 }
