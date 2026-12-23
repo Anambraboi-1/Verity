@@ -29,6 +29,7 @@ import { ARTIFACT_HASH, previewArtifact } from "../../../lib/artifact-cache";
 import { loadArtifact } from "../../../lib/artifacts";
 import { ExternalLink } from "@/components/ui/external-link";
 import { describeChallenge } from "../../../lib/challenge-outcome";
+import { GLOSSARY_ANCHORS } from "../../../lib/glossary";
 
 const loadSubmissionDetail = cache(async (id: string): Promise<SubmissionDetail | null> => {
   try {
@@ -90,6 +91,16 @@ export async function generateMetadata({
 }
 
 const linkClass = "text-accent underline-offset-2 hover:underline";
+
+/** A small link from a section heading to its glossary entry. The hidden text
+ * names the topic, so a screen reader's list of links tells them apart. */
+function WhatIsThis({ anchor, topic }: { anchor: string; topic: string }) {
+  return (
+    <Link href={`/glossary#${anchor}`} className={`shrink-0 text-xs ${linkClass}`}>
+      What is this?<span className="sr-only"> {topic}, in the glossary</span>
+    </Link>
+  );
+}
 
 type ArtifactPreview = ReturnType<typeof previewArtifact> & { href: string };
 
@@ -275,7 +286,10 @@ export default async function SubmissionDetailPage({
 
       <Card>
         <CardHeader>
-          <h2 className="font-medium">Replay attestations</h2>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-medium">Replay attestations</h2>
+            <WhatIsThis anchor={GLOSSARY_ANCHORS.attestation} topic="replay attestations" />
+          </div>
           {replays.length > 0 && (
             <p className="mt-1 text-xs text-text-tertiary">
               {votes.length} of {replays.length} assigned re-executor{replays.length === 1 ? "" : "s"} voted on-chain.
@@ -376,7 +390,10 @@ export default async function SubmissionDetailPage({
 
       <Card>
         <CardHeader>
-          <h2 className="font-medium">Challenge</h2>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-medium">Challenge</h2>
+            <WhatIsThis anchor={GLOSSARY_ANCHORS.challenge} topic="challenges" />
+          </div>
         </CardHeader>
         <CardBody className="space-y-3">
           {challenge ? (
@@ -467,7 +484,10 @@ export default async function SubmissionDetailPage({
 
       <Card>
         <CardHeader>
-          <h2 className="font-medium">Proof status</h2>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-medium">Proof status</h2>
+            <WhatIsThis anchor={GLOSSARY_ANCHORS.proof} topic="proofs of re-execution" />
+          </div>
         </CardHeader>
         <CardBody>
           {!proof.ok ? (
