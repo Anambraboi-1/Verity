@@ -182,7 +182,6 @@ test("handleEvent warns once per unknown event kind and never about the ones ign
   for (const kind of [
     "config_updated",
     "attestation_lock_released",
-    "bond_settled",
     "admin_proposed",
     "admin_changed",
     "treasury_changed",
