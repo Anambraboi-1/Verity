@@ -8,10 +8,9 @@ use std::process::ExitCode;
 use anyhow::{Context, Result};
 use clap::{error::ErrorKind, Parser, Subcommand};
 use risc0_zkvm::{default_executor, sha::Digest, ExecutorEnv};
-use verity_prover_core::canonical::{canonical_output_json, output_hash};
+use verity_prover_core::canonical::canonical_output_json;
 use verity_prover_core::journal::decode_journal;
-use verity_prover_core::sha256;
-use verity_prover_core::valuation::{parse_input, value};
+use verity_prover_core::valuation::evaluate;
 use verity_prover_methods::{VALUATION_ELF, VALUATION_ID};
 
 const EXIT_USAGE: u8 = 64;
@@ -80,18 +79,23 @@ fn execute(path: &PathBuf) -> Result<String> {
 
     // The journal carries only hashes, so the readable output is recomputed here
     // with the same core code. Never print it next to a journal it does not match.
-    let output = value(&parse_input(&input)?);
+    let (expected_journal, result) = evaluate(&input);
     anyhow::ensure!(
-        decoded.input_hash == sha256(&input) && decoded.output_hash == output_hash(&output),
+        journal == expected_journal,
         "the guest's journal does not match the native valuation"
     );
-    Ok(serde_json::json!({
+    // An input that yields no output is still a success: "output" is null,
+    // "output_hash" is all zeros and "no_output_reason" says why.
+    let mut report = serde_json::json!({
         "image_id": image_id(),
         "journal": hex::encode(&journal),
         "cycles": session.cycles(),
         "input_hash": hex::encode(decoded.input_hash),
         "output_hash": hex::encode(decoded.output_hash),
-        "output": canonical_output_json(&output),
-    })
-    .to_string())
+        "output": result.as_ref().ok().map(canonical_output_json),
+    });
+    if let Err(reason) = result {
+        report["no_output_reason"] = reason.to_string().into();
+    }
+    Ok(report.to_string())
 }
