@@ -582,6 +582,8 @@ call it was built for.
 |---|---|---|
 | `GET /auth?account=G…` | — | SEP-10 challenge: `{ transaction, network_passphrase }` |
 | `POST /auth` | — | signed challenge in, `{ token }` out (400 `{ error }` on failure, 503 if the account cannot be read from the RPC) |
+| `GET /auth/contract?account=C…` | — | SEP-45 challenge for a contract account: `{ authorization_entries, network_passphrase }` |
+| `POST /auth/contract` | — | signed entries in (JSON or form), `{ token }` out |
 | `GET /health`, `/health/live` | — | readiness (DB, RPC, RPC network matches `NETWORK_PASSPHRASE`, indexer) / liveness |
 | `GET /v1/config` | — | the contract's live rules |
 | `POST /v1/artifacts` | Bearer | upload a content-addressed artifact |
@@ -638,6 +640,37 @@ returns 201 `{ unsigned_transaction_xdr }` alone, and `POST /v1/reexecutors`
 / `…/withdraw` return the unsigned XDR with the re-executor row — when
 signing those, take the passphrase from `GET /v1/config`, a submission
 response, or your own configuration.
+
+### Contract accounts (SEP-45)
+
+A smart wallet (`C…` address) can be an agent or a challenger. This is off
+until `WEB_AUTH_CONTRACT_ID` names a deployed
+[SEP-45 web-auth contract](https://github.com/stellar/sep45-reference/tree/main/contracts/web_auth);
+the server's SEP-10 key must be an account that exists on the network.
+
+**Sign in.** `GET /auth/contract?account=C…` returns two authorization entries
+for `web_auth_verify`: the server's, already signed, and yours. Sign yours the
+way your account signs any Soroban authorization, with an expiration no later
+than the server entry's, and `POST /auth/contract` with
+`{ authorization_entries }`. The backend simulates the call with authorization
+enforced, so your account's own `__check_auth` decides. A challenge works once.
+The token is the same JWT, with `sub` set to the `C…` address.
+`client_domain` is not supported.
+
+**Submit and challenge.** A contract account cannot pay fees, so send
+`fee_source`, a funded `G…` account of yours or of a sponsor you use, with
+`POST /v1/submissions` and `POST /v1/submissions/:id/challenge`. The backend's
+own keeper account is refused. Then, with the returned `unsigned_transaction_xdr`:
+
+1. sign the contract account's authorization entry (`authorizeEntry` in the
+   Stellar SDK);
+2. simulate again (`server.prepareTransaction`), so the fee and footprint cover
+   your account's signature check;
+3. have `fee_source` sign the transaction, and post it to the relay endpoint.
+
+The relay accepts only the call it built, carrying one authorization entry, that
+of the signed-in account. The bond is paid from the contract account's balance.
+Running a re-executor still needs a `G…` account.
 
 ### Errors
 

@@ -60,6 +60,8 @@ export interface SubmissionTable {
   full_replay_requested_at: Timestamp | null;
   /** Last time the relay endpoint broadcast this draft's signed transaction. */
   relay_started_at: Timestamp | null;
+  /** The contract call the draft was built for, as base64 XDR. */
+  chain_invocation_xdr: string | null;
   /** Hash of the submit transaction's ledger; part of the assignment seed. */
   assignment_entropy: string | null;
   /** EscrowGate that `chain_submission_id` belongs to: ids restart at 0 for every gate. */
@@ -253,7 +255,18 @@ export interface ChainCursorTable {
   updated_at: GeneratedTimestamp;
 }
 
+/** An unanswered SEP-45 challenge. */
+export interface Sep45ChallengeTable {
+  nonce: string;
+  account: string;
+  server_entry_xdr: string;
+  valid_until_ledger: number;
+  expires_at: Timestamp;
+  created_at: Generated<Timestamp>;
+}
+
 export interface Database {
+  sep45_challenge: Sep45ChallengeTable;
   marketplace: MarketplaceTable;
   submission: SubmissionTable;
   reexecutor: ReexecutorTable;

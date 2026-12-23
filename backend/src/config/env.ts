@@ -71,6 +71,8 @@ export const envSchema = z.object({
   // Signs SEP-10 challenges. Defaults to the keeper key; give it its own so
   // the key that moves funds is not also the one answering every login.
   SEP10_SIGNING_SECRET: secretSeed.optional(),
+  // The SEP-45 web-auth contract. Unset turns contract-account sign-in off.
+  WEB_AUTH_CONTRACT_ID: contractId.optional(),
   // Signs verdict attestations. Defaults to the keeper key; give it its own so
   // rotating the fund-moving key does not change every future attestation's attestor.
   ATTESTATION_SIGNING_SECRET: secretSeed.optional(),

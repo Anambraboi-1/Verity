@@ -42,6 +42,7 @@ const {
 } = await import("./rpc.js");
 const { contractErrorName } = await import("./actions.js");
 const { HttpError } = await import("../http-error.js");
+const { env } = await import("../config/env.js");
 
 function expectHttpError(
   fn: () => unknown,
@@ -655,4 +656,76 @@ describe("readFeeCharged", () => {
       assert.ok(warnings[0].includes(HASH));
     });
   }
+});
+
+describe("assertGateCall for a contract account", () => {
+  const sponsor = Keypair.random();
+  const account = StrKey.encodeContract(Buffer.alloc(32, 7));
+  const other = StrKey.encodeContract(Buffer.alloc(32, 8));
+
+  const call = (fn: string, actor: string) =>
+    new xdr.InvokeContractArgs({
+      contractAddress: new Address(env.ESCROW_GATE_CONTRACT_ID).toScAddress(),
+      functionName: fn,
+      args: [new Address(actor).toScVal()],
+    });
+
+  const entry = (signer: string, invocation: xdr.InvokeContractArgs) =>
+    new xdr.SorobanAuthorizationEntry({
+      credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+        new xdr.SorobanAddressCredentials({
+          address: new Address(signer).toScAddress(),
+          nonce: 1n,
+          signatureExpirationLedger: 10,
+          signature: xdr.ScVal.scvVoid(),
+        })
+      ),
+      rootInvocation: new xdr.SorobanAuthorizedInvocation({
+        function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(invocation),
+        subInvocations: [],
+      }),
+    });
+
+  const tx = (auth: xdr.SorobanAuthorizationEntry[], source = sponsor, actor = account) =>
+    buildTx(source, [
+      Operation.invokeHostFunction({
+        func: xdr.HostFunction.hostFunctionTypeInvokeContract(call("submit", actor)),
+        auth,
+      }),
+    ]).toXDR();
+
+  const relay = (signedXdr: string, allowContract = true) =>
+    assertGateCall(signedXdr, { account, fns: ["submit"], allowContract });
+
+  it("accepts a call the account authorized and another account pays for", () => {
+    assert.equal(relay(tx([entry(account, call("submit", account))])).source, sponsor.publicKey());
+  });
+
+  it("rejects an authorization entry for another address", () => {
+    expectHttpError(() => relay(tx([entry(other, call("submit", account))])), 403, "the authorization entry is not the authenticated account's");
+  });
+
+  it("rejects an authorization entry for a different call", () => {
+    expectHttpError(() => relay(tx([entry(account, call("open_challenge", account))])), 403, "the authorization entry is for a different call");
+  });
+
+  it("rejects a call acting for another address", () => {
+    expectHttpError(() => relay(tx([entry(account, call("submit", other))], sponsor, other)), 403, "transaction must act for the authenticated account");
+  });
+
+  it("rejects a missing or an extra authorization entry", () => {
+    const mine = entry(account, call("submit", account));
+    for (const auth of [[], [mine, entry(other, call("submit", account))]]) {
+      expectHttpError(() => relay(tx(auth)), 403, "transaction must carry one authorization entry, the contract account's");
+    }
+  });
+
+  it("rejects a transaction the backend's own key would pay for", () => {
+    const keeper = Keypair.fromSecret(env.KEEPER_SECRET_KEY);
+    expectHttpError(() => relay(tx([entry(account, call("submit", account))], keeper)), 400, "the backend's own account cannot pay the fees of a user's transaction");
+  });
+
+  it("is off unless the endpoint allows contract accounts", () => {
+    expectHttpError(() => relay(tx([entry(account, call("submit", account))]), false), 403, "transaction must be sent by, and act for, the authenticated account");
+  });
 });
