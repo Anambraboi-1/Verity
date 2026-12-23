@@ -404,14 +404,6 @@ fn unresolvable_challenge_expires_and_returns_both_bonds() {
 
 // ---- a marketplace written for v1 works against v2 unchanged ----
 
-/// The marketplace's own `escrow_ref` convention (private to that crate):
-/// all zero bytes except the last 8, which hold the escrow id big-endian.
-fn escrow_ref_for(e: &Env, escrow_id: u64) -> BytesN<32> {
-    let mut bytes = [0u8; 32];
-    bytes[24..32].copy_from_slice(&escrow_id.to_be_bytes());
-    BytesN::from_array(e, &bytes)
-}
-
 #[test]
 fn example_marketplace_releases_a_verified_escrow_against_v2() {
     let e = Env::default();
@@ -434,7 +426,7 @@ fn example_marketplace_releases_a_verified_escrow_against_v2() {
     );
     let submission_id = w.client.submit(
         &agent,
-        &escrow_ref_for(&e, escrow_id),
+        &mkt.escrow_ref(&escrow_id),
         &(1000 * XLM),
         &TaskType::Deterministic,
         &BytesN::from_array(&e, &[2u8; 32]),

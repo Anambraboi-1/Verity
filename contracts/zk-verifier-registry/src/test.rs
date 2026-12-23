@@ -3,8 +3,8 @@
 use crate::events::{ProofVerified, VerifierDeregistered, VerifierRegistered};
 use crate::{ZkVerifierRegistry, ZkVerifierRegistryClient};
 use soroban_sdk::{
-    contract, contractimpl, events::Event as _, testutils::Address as _, testutils::Events as _, vec, Address,
-    Bytes, Env, Symbol,
+    contract, contractimpl, events::Event as _, testutils::Address as _, testutils::Events as _,
+    vec, Address, Bytes, Env, Symbol,
 };
 use verity_common::Error;
 
@@ -115,7 +115,10 @@ fn get_verifier_returns_the_registered_address() {
     client.register_verifier(&admin, &Symbol::new(&e, "groth16"), &groth16);
     client.register_verifier(&admin, &Symbol::new(&e, "other"), &other);
 
-    assert_eq!(client.get_verifier(&Symbol::new(&e, "groth16")), Some(groth16));
+    assert_eq!(
+        client.get_verifier(&Symbol::new(&e, "groth16")),
+        Some(groth16)
+    );
     assert_eq!(client.get_verifier(&Symbol::new(&e, "other")), Some(other));
     assert_eq!(client.get_verifier(&Symbol::new(&e, "unknown")), None);
 }
@@ -171,8 +174,17 @@ fn setup_with_mock(e: &Env) -> (ZkVerifierRegistryClient<'_>, Address, Symbol) {
     (client, admin, sym)
 }
 
-fn proof_verified_was_emitted(e: &Env, client: &ZkVerifierRegistryClient, sym: &Symbol, id: u64) -> bool {
-    let expected = ProofVerified { proof_system: sym.clone(), submission_id: id }.to_xdr(e, &client.address);
+fn proof_verified_was_emitted(
+    e: &Env,
+    client: &ZkVerifierRegistryClient,
+    sym: &Symbol,
+    id: u64,
+) -> bool {
+    let expected = ProofVerified {
+        proof_system: sym.clone(),
+        submission_id: id,
+    }
+    .to_xdr(e, &client.address);
     e.events().all().events().contains(&expected)
 }
 
@@ -251,11 +263,18 @@ fn deregister_verifier_rejects_a_system_that_was_never_registered() {
 fn removing_a_middle_verifier_keeps_the_others_in_order() {
     let e = Env::default();
     let (client, admin) = setup(&e);
-    let (a, b, c) = (Symbol::new(&e, "a"), Symbol::new(&e, "b"), Symbol::new(&e, "c"));
+    let (a, b, c) = (
+        Symbol::new(&e, "a"),
+        Symbol::new(&e, "b"),
+        Symbol::new(&e, "c"),
+    );
     for sym in [&a, &b, &c] {
         client.register_verifier(&admin, sym, &Address::generate(&e));
     }
-    assert_eq!(client.list_verifiers(), vec![&e, a.clone(), b.clone(), c.clone()]);
+    assert_eq!(
+        client.list_verifiers(),
+        vec![&e, a.clone(), b.clone(), c.clone()]
+    );
 
     client.deregister_verifier(&admin, &b);
     assert_eq!(client.list_verifiers(), vec![&e, a.clone(), c.clone()]);
@@ -275,8 +294,11 @@ fn register_and_deregister_emit_their_events() {
     let verifier = Address::generate(&e);
 
     client.register_verifier(&admin, &sym, &verifier);
-    let registered = VerifierRegistered { proof_system: sym.clone(), verifier_contract: verifier }
-        .to_xdr(&e, &client.address);
+    let registered = VerifierRegistered {
+        proof_system: sym.clone(),
+        verifier_contract: verifier,
+    }
+    .to_xdr(&e, &client.address);
     assert!(e.events().all().events().contains(&registered));
 
     client.deregister_verifier(&admin, &sym);
@@ -593,7 +615,8 @@ mod unregistered_systems {
 
     fn refused(client: &ZkVerifierRegistryClient, system: &str, id: u64, proof: &[u8]) -> bool {
         let e = &client.env;
-        let res = client.try_verify_proof(&Symbol::new(e, system), &id, &Bytes::from_slice(e, proof));
+        let res =
+            client.try_verify_proof(&Symbol::new(e, system), &id, &Bytes::from_slice(e, proof));
         matches!(res, Err(Ok(Error::VerifierNotRegistered)))
     }
 

@@ -5,7 +5,9 @@ mod events;
 use events::{
     AdminChanged, AdminProposed, ProofVerified, VerifierDeregistered, VerifierRegistered,
 };
-use soroban_sdk::{contract, contractimpl, contracttype, vec, Address, Bytes, Env, IntoVal, Symbol, Vec};
+use soroban_sdk::{
+    contract, contractimpl, contracttype, vec, Address, Bytes, Env, IntoVal, Symbol, Vec,
+};
 use verity_common::Error;
 
 // Read back with `stellar contract info meta --wasm <file>`. SEP-46 defines
@@ -80,7 +82,11 @@ impl ZkVerifierRegistry {
         e.storage().instance().set(&DataKey::VerifierList, &list);
         bump_instance(&e);
 
-        VerifierRegistered { proof_system, verifier_contract }.publish(&e);
+        VerifierRegistered {
+            proof_system,
+            verifier_contract,
+        }
+        .publish(&e);
         Ok(())
     }
 
@@ -104,7 +110,9 @@ impl ZkVerifierRegistry {
                 new_list.push_back(sym);
             }
         }
-        e.storage().instance().set(&DataKey::VerifierList, &new_list);
+        e.storage()
+            .instance()
+            .set(&DataKey::VerifierList, &new_list);
         bump_instance(&e);
 
         VerifierDeregistered { proof_system }.publish(&e);
@@ -143,7 +151,11 @@ impl ZkVerifierRegistry {
         );
 
         if accepted {
-            ProofVerified { proof_system, submission_id }.publish(&e);
+            ProofVerified {
+                proof_system,
+                submission_id,
+            }
+            .publish(&e);
         }
         Ok(accepted)
     }
@@ -205,18 +217,14 @@ impl ZkVerifierRegistry {
     }
 
     pub fn is_registered(e: Env, proof_system: Symbol) -> bool {
-        e.storage()
-            .instance()
-            .has(&DataKey::Verifier(proof_system))
+        e.storage().instance().has(&DataKey::Verifier(proof_system))
     }
 
     /// The verifier contract registered for `proof_system`, or `None` for a
     /// name never registered or since deregistered. Read-only, and needs no
     /// auth: it is the address `verify_proof` would call.
     pub fn get_verifier(e: Env, proof_system: Symbol) -> Option<Address> {
-        e.storage()
-            .instance()
-            .get(&DataKey::Verifier(proof_system))
+        e.storage().instance().get(&DataKey::Verifier(proof_system))
     }
 
     pub fn list_verifiers(e: Env) -> Vec<Symbol> {
