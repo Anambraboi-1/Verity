@@ -18,6 +18,8 @@ import {
 import { explorerUrl, NETWORK_PASSPHRASE } from "../../../lib/config";
 import { ChallengeWindowCountdown } from "../../../components/challenge-window-countdown";
 import { OpenChallengeButton } from "../../../components/open-challenge-button";
+import { CopyButton } from "../../../components/copy-button";
+import { Truncated } from "../../../components/truncated";
 import { AttestationCheck } from "../../../components/attestation-check";
 import { RelativeTime } from "../../../components/relative-time";
 import { submissionFingerprint } from "../../../lib/submission-status";
@@ -30,21 +32,6 @@ import { loadArtifact } from "../../../lib/artifacts";
 import { ExternalLink } from "@/components/ui/external-link";
 import { describeChallenge } from "../../../lib/challenge-outcome";
 import { GLOSSARY_ANCHORS } from "../../../lib/glossary";
-
-const loadSubmissionDetail = cache(async (id: string): Promise<SubmissionDetail | null> => {
-  try {
-    const detail = await backendGetOrNull<SubmissionDetail>(`/v1/submissions/${id}`);
-    if (detail) lastGood.submissions.keep(id, detail);
-    return detail;
-  } catch (err) {
-    // Next's own control-flow errors (dynamic rendering, redirects) must pass.
-    unstable_rethrow(err);
-    const kept = lastGood.submissions.get(id);
-    if (!kept) throw err;
-    console.error(`submission page: ${id} could not be read; rendering the last copy`, err);
-    return kept;
-  }
-});
 
 /** The deployment's rules are read on every render too, so a refresh needs a
  * stand-in for them as well. */
@@ -225,7 +212,7 @@ export default async function SubmissionDetailPage({
       <dl className="grid grid-cols-1 gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
         <Fact label="Agent">
           <ExternalLink href={explorerUrl("account", submission.agent_id, networkPassphrase)} className={`font-mono text-xs ${linkClass}`}>
-            {truncateMiddle(submission.agent_id, 8, 8)}
+            <Truncated value={submission.agent_id} head={8} tail={8} label="Agent account" />
           </ExternalLink>
         </Fact>
         {submission.escrow_value && (
@@ -237,16 +224,22 @@ export default async function SubmissionDetailPage({
         )}
         {submission.chain_tx_hash && submission.chain_submission_id && (
           <Fact label="Submit transaction">
-            <ExternalLink href={explorerUrl("tx", submission.chain_tx_hash, networkPassphrase)} className={`font-mono text-xs ${linkClass}`}>
-              {truncateMiddle(submission.chain_tx_hash, 8, 8)}
-            </ExternalLink>
+            <div className="flex flex-wrap items-center gap-2">
+              <ExternalLink href={explorerUrl("tx", submission.chain_tx_hash, networkPassphrase)} className={`font-mono text-xs ${linkClass}`}>
+                <Truncated value={submission.chain_tx_hash} head={8} tail={8} label="Submit transaction" />
+              </ExternalLink>
+              <CopyButton value={submission.chain_tx_hash} what="submit transaction hash" />
+            </div>
           </Fact>
         )}
         {submission.finalize_tx_hash && (
           <Fact label="Finalize transaction">
-            <ExternalLink href={explorerUrl("tx", submission.finalize_tx_hash, networkPassphrase)} className={`font-mono text-xs ${linkClass}`}>
-              {truncateMiddle(submission.finalize_tx_hash, 8, 8)}
-            </ExternalLink>
+            <div className="flex flex-wrap items-center gap-2">
+              <ExternalLink href={explorerUrl("tx", submission.finalize_tx_hash, networkPassphrase)} className={`font-mono text-xs ${linkClass}`}>
+                <Truncated value={submission.finalize_tx_hash} head={8} tail={8} label="Finalize transaction" />
+              </ExternalLink>
+              <CopyButton value={submission.finalize_tx_hash} what="finalize transaction hash" />
+            </div>
           </Fact>
         )}
       </dl>
@@ -263,6 +256,7 @@ export default async function SubmissionDetailPage({
         <CardBody className="space-y-5">
           <ArtifactBlock
             label={submission.task_type === "retrieval" ? "Request spec" : "Input"}
+            hashName="input hash"
             hash={submission.input_hash}
             artifact={input.ok ? input.value : null}
             failed={!input.ok}
@@ -270,6 +264,7 @@ export default async function SubmissionDetailPage({
           {submission.task_type === "deterministic" && (
             <ArtifactBlock
               label="Function body"
+              hashName="function hash"
               hash={submission.function_hash}
               artifact={functionBody.ok ? functionBody.value : null}
               failed={!functionBody.ok}
@@ -277,6 +272,7 @@ export default async function SubmissionDetailPage({
           )}
           <ArtifactBlock
             label="Claimed output"
+            hashName="claimed output hash"
             hash={submission.claimed_output_hash}
             artifact={output.ok ? output.value : null}
             failed={!output.ok}
@@ -312,7 +308,7 @@ export default async function SubmissionDetailPage({
               {replays.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
                   <Link href={`/reexecutors/${r.reexecutor_id}`} className={`font-mono text-xs ${linkClass}`}>
-                    {truncateMiddle(r.reexecutor_account, 6, 6)}
+                    <Truncated value={r.reexecutor_account} label="Re-executor" />
                   </Link>
                   <div className="flex items-center gap-4">
                     {r.status === "confirmed_onchain" && r.match !== null ? (
@@ -361,7 +357,7 @@ export default async function SubmissionDetailPage({
                 {spot_checks.map((s) => (
                   <li key={s.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
                     <Link href={`/reexecutors/${s.reexecutor_id}`} className={`font-mono text-xs ${linkClass}`}>
-                      {truncateMiddle(s.reexecutor_account, 6, 6)}
+                      <Truncated value={s.reexecutor_account} label="Re-executor" />
                     </Link>
                     <span
                       className={
@@ -400,7 +396,7 @@ export default async function SubmissionDetailPage({
             <div className="space-y-2 text-sm">
               <p>
                 <ExternalLink href={explorerUrl("account", challenge.challenger_account, networkPassphrase)} className={`font-mono text-xs ${linkClass}`}>
-                  {truncateMiddle(challenge.challenger_account, 6, 6)}
+                  <Truncated value={challenge.challenger_account} label="Challenger account" />
                 </ExternalLink>{" "}
                 bonded{" "}
                 <span className="font-mono">
@@ -450,7 +446,7 @@ export default async function SubmissionDetailPage({
               {attestation.value.signer && (
                 <Fact label="Signer">
                   <ExternalLink href={explorerUrl("account", attestation.value.signer, networkPassphrase)} className={`font-mono text-xs ${linkClass}`}>
-                    {truncateMiddle(attestation.value.signer, 8, 8)}
+                    <Truncated value={attestation.value.signer} head={8} tail={8} label="Signer account" />
                   </ExternalLink>
                 </Fact>
               )}
@@ -609,11 +605,13 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
 
 function ArtifactBlock({
   label,
+  hashName,
   hash,
   artifact,
   failed,
 }: {
   label: string;
+  hashName: string;
   hash: string | null;
   artifact: ArtifactPreview | null;
   failed?: boolean;
@@ -622,7 +620,14 @@ function ArtifactBlock({
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-sm text-text-secondary">{label}</h3>
-        {hash && <span className="font-mono text-xs text-text-tertiary">sha256 {truncateMiddle(hash, 10, 10)}</span>}
+        {hash && (
+          <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-text-tertiary">
+            <span>
+              sha256 <Truncated value={hash} head={10} tail={10} />
+            </span>
+            <CopyButton value={hash} what={hashName} />
+          </div>
+        )}
       </div>
       {failed ? (
         <p className="mt-2 text-sm text-text-tertiary">Could not be loaded right now.</p>
