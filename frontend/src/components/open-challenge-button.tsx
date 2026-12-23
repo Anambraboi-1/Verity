@@ -7,7 +7,7 @@ import { Button } from "./ui/button";
 import { LiveStatus } from "./live-status";
 import { openChallenge, relayChallenge, ActionTimeoutError } from "../lib/client-api";
 import { assertWalletNetwork, signXdr, WalletError, wrongNetworkMessage } from "../lib/wallet";
-import { explorerUrl } from "../lib/config";
+import { explorerUrl, networkName } from "../lib/config";
 import {
   amountFieldError,
   challengeWindowState,
@@ -155,7 +155,7 @@ export function OpenChallengeButton({
         <p>
           {stalled
             ? "Still waiting for the indexer to record the challenge. Reload the page later, or check the transaction on stellar.expert."
-            : "Challenge transaction confirmed on testnet. Waiting for the indexer to record it…"}
+            : `Challenge transaction confirmed on ${networkName(networkPassphrase)}. Waiting for the indexer to record it…`}
         </p>
         <ExternalLink
           href={explorerUrl("tx", txHash, networkPassphrase)}
@@ -209,7 +209,7 @@ export function OpenChallengeButton({
         : busy === "signing"
           ? "Awaiting signature in Freighter..."
           : busy === "relaying"
-            ? "Submitting to testnet..."
+            ? `Submitting to ${networkName(networkPassphrase)}...`
             : "Open challenge";
 
   return (
