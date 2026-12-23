@@ -115,6 +115,7 @@ pnpm --filter @verity/frontend test                   # dashboard unit tests
 pnpm --filter @verity/reexecutor-agent test           # sandbox, canonical JSON, retrieval
 pnpm lint                                             # frontend ESLint
 pnpm --filter @verity/frontend build                  # dashboard builds
+pnpm --filter @verity/frontend test:e2e               # dashboard in a browser (first: exec playwright install chromium)
 ```
 
 CI also builds the three container images. If you touched a `Dockerfile` or

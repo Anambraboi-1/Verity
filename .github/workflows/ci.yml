@@ -64,6 +64,28 @@ jobs:
           echo "$output"
           echo "$output" | grep -q "Invalid environment configuration"
 
+  dashboard-e2e:
+    name: Dashboard in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter escrow-gate --filter zk-verifier-registry --filter @verity/sdk build
+      - run: pnpm --filter @verity/frontend exec playwright install --with-deps chromium
+      - run: pnpm --filter @verity/frontend test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dashboard-screenshots
+          path: frontend/playwright-report
+          retention-days: 7
+
   images:
     name: Container images build
     runs-on: ubuntu-latest
