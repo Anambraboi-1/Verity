@@ -60,8 +60,8 @@ importers:
         specifier: ^9.0.10
         version: 9.0.10
       '@types/node':
-        specifier: ^25.9.12
-        version: 25.9.12
+        specifier: ^25.9.13
+        version: 25.9.13
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
@@ -1083,6 +1083,9 @@ packages:
 
   '@types/node@25.9.12':
     resolution: {integrity: sha512-49uWGmIcvfuuEnFIm83Pn7MGcDvdY8UQ3v3DF4O0ouWbElWTaT/HudacSntQwFrnLAgiMoKtXEVV5dFC+DZ2cQ==}
+
+  '@types/node@25.9.13':
+    resolution: {integrity: sha512-vzPPlEs2Veumo9M6+khDmALe3ToEonwvctSNFye/nwEFS3KhUzyxCKfZkbZLnDi03qF4PfUiB81X7thgjAbntg==}
 
   '@types/pg@8.23.1':
     resolution: {integrity: sha512-fKVHpikPdg4GKks3JuLEhvwSyvwzF23hnabPy6DD8ljVbC7+6J5dQzdv4arV6jqq57djnMgs1HKBxX4P8aBI3A==}
@@ -3602,7 +3605,7 @@ snapshots:
   '@types/jsonwebtoken@9.0.10':
     dependencies:
       '@types/ms': 2.1.0
-      '@types/node': 25.9.12
+      '@types/node': 25.9.13
 
   '@types/ms@2.1.0': {}
 
@@ -3610,9 +3613,13 @@ snapshots:
     dependencies:
       undici-types: 7.24.6
 
+  '@types/node@25.9.13':
+    dependencies:
+      undici-types: 7.24.6
+
   '@types/pg@8.23.1':
     dependencies:
-      '@types/node': 25.9.12
+      '@types/node': 25.9.13
       pg-protocol: 1.16.0
       pg-types: 2.2.0
 
