@@ -8,6 +8,7 @@ import { Pager, PAGE_SIZE, parsePage } from "../../components/pager";
 import { RelativeTime } from "../../components/relative-time";
 import { formatUnits, resolveBondAsset, truncateMiddle } from "../../lib/format";
 import { explorerUrl } from "../../lib/config";
+import { ExternalLink } from "@/components/ui/external-link";
 
 export const metadata: Metadata = { title: "Challenges" };
 
@@ -94,14 +95,12 @@ export default async function ChallengesPage({
                       </div>
                       <Badge tone={o.tone}>{o.label}</Badge>
                       {c.chain_tx_hash && (
-                        <a
+                        <ExternalLink
                           href={explorerUrl("tx", c.chain_tx_hash, config.network_passphrase)}
-                          target="_blank"
-                          rel="noreferrer"
                           className="text-xs text-accent underline-offset-2 hover:underline"
                         >
                           tx
-                        </a>
+                        </ExternalLink>
                       )}
                     </div>
                   </CardBody>
