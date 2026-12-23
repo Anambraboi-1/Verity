@@ -10,6 +10,7 @@ import { formatUnits, resolveBondAsset, truncateMiddle } from "../../lib/format"
 import { explorerUrl } from "../../lib/config";
 import { ExternalLink } from "@/components/ui/external-link";
 import { cn } from "../../lib/utils";
+import { describeChallenge } from "../../lib/challenge-outcome";
 
 export const metadata: Metadata = { title: "Challenges" };
 
@@ -27,21 +28,6 @@ function hrefFor(state: State | null, page = 1) {
   if (page > 1) q.set("page", String(page));
   const qs = q.toString();
   return qs ? `/challenges?${qs}` : "/challenges";
-}
-
-/** What actually happened to a challenge, from the mirrored chain state. An
- * expired challenge is closed with no resolution — it is neither open nor decided. */
-function outcome(c: ChallengeListItem): { label: string; tone: "pending" | "slashed" | "verified" | "expired"; note: string } {
-  if (c.resolution === "upheld") {
-    return { label: "Upheld", tone: "slashed", note: "Re-execution consensus found the work wrong" };
-  }
-  if (c.resolution === "rejected") {
-    return { label: "Rejected", tone: "verified", note: "Re-execution consensus found the work right" };
-  }
-  if (c.resolved_at) {
-    return { label: "Expired", tone: "expired", note: "No consensus was reached; both bonds returned" };
-  }
-  return { label: "Open", tone: "pending", note: "Awaiting re-execution consensus" };
 }
 
 export default async function ChallengesPage({
@@ -72,9 +58,9 @@ export default async function ChallengesPage({
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Challenges</h1>
         <p className="mt-1 max-w-2xl text-sm text-text-secondary">
-          Bonded disputes against submissions, newest first. A challenge is decided only by a
-          quorum of re-executors replaying the work; if none forms, it expires and both bonds go
-          back.
+          Bonded disputes against submissions, newest first. A challenge is decided by a quorum of
+          re-executors replaying the work or, where the gate accepts proofs, by a proof checked
+          on-chain. If neither decides it in time, it expires and both bonds go back.
         </p>
       </div>
 
@@ -123,7 +109,7 @@ export default async function ChallengesPage({
       ) : (
         <ul className="space-y-3">
           {challenges.map((c) => {
-            const o = outcome(c);
+            const o = describeChallenge(c);
             return (
               <li key={c.id}>
                 <Card>

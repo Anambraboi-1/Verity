@@ -28,6 +28,22 @@ import { describeVerdict } from "../../../lib/verdict";
 import { ARTIFACT_HASH, previewArtifact } from "../../../lib/artifact-cache";
 import { loadArtifact } from "../../../lib/artifacts";
 import { ExternalLink } from "@/components/ui/external-link";
+import { describeChallenge } from "../../../lib/challenge-outcome";
+
+const loadSubmissionDetail = cache(async (id: string): Promise<SubmissionDetail | null> => {
+  try {
+    const detail = await backendGetOrNull<SubmissionDetail>(`/v1/submissions/${id}`);
+    if (detail) lastGood.submissions.keep(id, detail);
+    return detail;
+  } catch (err) {
+    // Next's own control-flow errors (dynamic rendering, redirects) must pass.
+    unstable_rethrow(err);
+    const kept = lastGood.submissions.get(id);
+    if (!kept) throw err;
+    console.error(`submission page: ${id} could not be read; rendering the last copy`, err);
+    return kept;
+  }
+});
 
 /** The deployment's rules are read on every render too, so a refresh needs a
  * stand-in for them as well. */
@@ -375,15 +391,7 @@ export default async function SubmissionDetailPage({
                 </span>{" "}
                 against this submission <RelativeTime iso={challenge.opened_at} />.
               </p>
-              <p className="text-text-secondary">
-                {challenge.resolution === "upheld"
-                  ? "Upheld by bonded re-execution consensus: the work was found wrong. The challenger got their bond back plus a share of the agent's."
-                  : challenge.resolution === "rejected"
-                    ? "Rejected by bonded re-execution consensus: the work was found right. The challenger's bond went to the agent."
-                    : challenge.resolved_at
-                      ? "Expired: re-executors did not reach a consensus within a further window. Both bonds were returned."
-                      : "Open. It resolves when a quorum of re-executors reaches consensus, or expires one window after it was opened."}
-              </p>
+              <p className="text-text-secondary">{describeChallenge(challenge).detail}</p>
               {challenge.chain_tx_hash && (
                 <ExternalLink href={explorerUrl("tx", challenge.chain_tx_hash, networkPassphrase)} className={`text-xs ${linkClass}`}>
                   View challenge transaction
