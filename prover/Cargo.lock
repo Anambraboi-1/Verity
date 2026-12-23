@@ -2651,9 +2651,12 @@ name = "verity-prover"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "base64",
+ "bincode",
  "clap",
  "hex",
  "risc0-zkvm",
+ "serde",
  "serde_json",
  "sha2",
  "tempfile",

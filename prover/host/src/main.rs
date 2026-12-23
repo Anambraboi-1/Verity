@@ -2,7 +2,9 @@
 //!
 //! Exit codes other tools rely on: 0 success, 1 host or infrastructure failure, 64 usage error.
 
-use std::path::PathBuf;
+mod prove;
+
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use anyhow::{Context, Result};
@@ -29,6 +31,16 @@ enum Command {
         #[arg(long)]
         input: PathBuf,
     },
+    /// Prove the guest on an input file and write a Groth16 proof file. Needs an
+    /// x86_64 host with Docker, and takes minutes.
+    Prove {
+        /// Path to the input artifact; its raw bytes are fed to the guest.
+        #[arg(long)]
+        input: PathBuf,
+        /// Where to write the proof (JSON, format verity.proof.v1).
+        #[arg(long)]
+        out: PathBuf,
+    },
     /// Print the guest image ID as 64 lowercase hex characters.
     ImageId,
 }
@@ -50,10 +62,11 @@ fn main() -> ExitCode {
                 println!("{json}");
                 ExitCode::SUCCESS
             }
-            Err(err) => {
-                eprintln!("error: {}", format!("{err:#}").replace('\n', " "));
-                ExitCode::FAILURE
-            }
+            Err(err) => fail(err),
+        },
+        Command::Prove { input, out } => match prove::run(&input, &out) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(err) => fail(err),
         },
         Command::ImageId => {
             println!("{}", image_id());
@@ -69,10 +82,24 @@ fn image_id() -> String {
     hex::encode(Digest::from(VALUATION_ID))
 }
 
-fn execute(path: &PathBuf) -> Result<String> {
-    let input =
-        std::fs::read(path).with_context(|| format!("cannot read input {}", path.display()))?;
-    let env = ExecutorEnv::builder().write_slice(&input).build()?;
+fn fail(err: anyhow::Error) -> ExitCode {
+    eprintln!("error: {}", format!("{err:#}").replace('\n', " "));
+    ExitCode::FAILURE
+}
+
+fn read_input(path: &Path) -> Result<Vec<u8>> {
+    std::fs::read(path).with_context(|| format!("cannot read input {}", path.display()))
+}
+
+/// The guest's environment. Shared by `execute` and `prove`, so both run the guest
+/// on exactly the same bytes.
+fn executor_env(bytes: &[u8]) -> Result<ExecutorEnv<'_>> {
+    ExecutorEnv::builder().write_slice(bytes).build()
+}
+
+fn execute(path: &Path) -> Result<String> {
+    let input = read_input(path)?;
+    let env = executor_env(&input)?;
     let session = default_executor().execute(env, VALUATION_ELF)?;
     let journal = session.journal.bytes.clone();
     let decoded = decode_journal(&journal)?;
