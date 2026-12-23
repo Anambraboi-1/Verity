@@ -1156,3 +1156,35 @@ mod verifier_call {
         });
     }
 }
+
+// ── Slashing after a proof settles (#502) ───────────────────────────────────
+
+#[test]
+fn a_proof_verdict_slashes_only_the_voters_it_shows_wrong() {
+    let e = Env::default();
+    let w = setup(&e);
+    let id = submit_default(&w, &Address::generate(&e));
+    let (matched, mismatched) = (Address::generate(&e), Address::generate(&e));
+    for (rex, hash, vote) in [(&matched, 3u8, true), (&mismatched, 9u8, false)] {
+        register_rex(&w, rex);
+        w.client
+            .attest_replay(rex, &id, &BytesN::from_array(&e, &[hash; 32]), &vote);
+    }
+
+    // No entrypoint settles by proof yet, so record the verdict directly.
+    e.as_contract(&w.client.address, || {
+        let mut sub = crate::storage::get_submission(&e, id).unwrap();
+        sub.finalized = true;
+        sub.verdict = Verdict::Verified;
+        sub.resolution_method = ResolutionMethod::ZkProof;
+        crate::storage::set_submission(&e, id, &sub);
+    });
+
+    assert!(w.client.try_slash(&matched, &id).is_err());
+    let taken = w.client.slash(&mismatched, &id);
+    assert!(taken > 0);
+    assert_eq!(
+        w.client.reexecutor_info(&mismatched).unwrap().stake_amount,
+        600 * XLM - taken
+    );
+}
