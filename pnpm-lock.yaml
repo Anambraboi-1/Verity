@@ -210,8 +210,8 @@ importers:
         version: 0.32.0
     devDependencies:
       '@types/node':
-        specifier: ^25.9.12
-        version: 25.9.12
+        specifier: ^25.9.13
+        version: 25.9.13
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
